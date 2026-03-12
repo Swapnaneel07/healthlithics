@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Healithics — Cardiac Diagnostic System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=JetBrains+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:       #0a1628;
+      --navy-mid:   #0f2040;
+      --navy-light: #162d52;
+      --slate:      #1e3a5f;
+      --border:     rgba(255,255,255,0.08);
+      --border-lit: rgba(46,204,113,0.35);
+      --green:      #2ecc71;
+      --green-dim:  #1a7a43;
+      --green-glow: rgba(46,204,113,0.12);
+      --red:        #e74c3c;
+      --amber:      #f39c12;
+      --white:      #f0f4f8;
+      --muted:      #7a9abf;
+      --dim:        #3d5a80;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-mono:  'JetBrains Mono', monospace;
+      --font-ui:    'Outfit', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--navy);
+      color: var(--white);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(46,204,113,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(46,204,113,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 10% 0%, rgba(46,204,113,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 90% 100%, rgba(30,58,95,0.7) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    #root { position: relative; z-index: 1; }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      height: 62px; display: flex; align-items: center;
+      padding: 0 3rem;
+      background: rgba(10,22,40,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      display: flex; align-items: center; gap: 0.7rem;
+      cursor: pointer; text-decoration: none;
+    }
+    .nav-logo-icon {
+      width: 32px; height: 32px; background: var(--green);
+      border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; font-size: 1rem; font-weight: 700;
+      color: var(--navy);
+    }
+    .nav-logo-text { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 700; color: var(--white); }
+    .nav-logo-text span {
+      font-family: var(--font-mono); font-size: 0.62rem; font-weight: 300;
+      color: var(--green); display: block; letter-spacing: 0.15em;
+      text-transform: uppercase; margin-top: -2px;
+    }
+
+    .nav-center { flex: 1; display: flex; justify-content: center; gap: 0.25rem; }
+
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      font-family: var(--font-ui); font-size: 0.8rem; font-weight: 500;
+      padding: 0.45rem 1.1rem; border-radius: 6px; cursor: pointer;
+      transition: color 0.2s, background 0.2s;
+      letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .nav-btn:hover { color: var(--white); background: rgba(255,255,255,0.05); }
+    .nav-btn.active { color: var(--green); background: var(--green-glow); }
+
+    .nav-status {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-family: var(--font-mono); font-size: 0.7rem; color: var(--green);
+    }
+    .nav-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: blink 2s ease infinite; }
+
+    /* PAGES */
+    .page { display: none; padding-top: 62px; min-height: 100vh; }
+    .page.active { display: block; }
+
+    /* HOME */
+    .hero {
+      min-height: calc(100vh - 62px);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 4rem 2rem 2rem; position: relative; overflow: hidden;
+    }
+
+    .ecg-bg-strip {
+      position: absolute; left: 0; right: 0;
+      top: 50%; transform: translateY(-50%);
+      height: 130px; opacity: 0.15; pointer-events: none;
+    }
+
+    .hero-tag {
+      font-family: var(--font-mono); font-size: 0.7rem; color: var(--green);
+      letter-spacing: 0.2em; text-transform: uppercase;
+      border: 1px solid var(--border-lit); padding: 0.35rem 1rem;
+      border-radius: 4px; background: var(--green-glow);
+      margin-bottom: 2.5rem; animation: fadeUp 0.7s ease both;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.8rem, 6vw, 5rem);
+      font-weight: 700; line-height: 1.08;
+      text-align: center; margin-bottom: 1.6rem;
+      animation: fadeUp 0.7s 0.1s ease both; max-width: 800px;
+    }
+    .hero-title em { font-style: normal; color: var(--green); }
+
+    .hero-sub {
+      font-size: 1rem; color: var(--muted); max-width: 460px;
+      line-height: 1.75; text-align: center; margin-bottom: 3rem;
+      font-weight: 300; animation: fadeUp 0.7s 0.2s ease both;
+    }
+
+    /* ECG display box */
+    .ecg-box {
+      width: 100%; max-width: 880px; height: 88px;
+      border: 1px solid var(--border); border-radius: 12px;
+      background: rgba(15,32,64,0.6); backdrop-filter: blur(8px);
+      margin-bottom: 3rem; overflow: hidden; position: relative;
+      animation: fadeUp 0.7s 0.3s ease both;
+    }
+    .ecg-box-label {
+      position: absolute; top: 9px; left: 14px;
+      font-family: var(--font-mono); font-size: 0.62rem;
+      color: var(--green); letter-spacing: 0.12em;
+    }
+    .ecg-bpm {
+      position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+      font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500;
+      color: var(--green); line-height: 1; text-align: right;
+    }
+    .ecg-bpm small { font-size: 0.58rem; display: block; color: var(--muted); letter-spacing: 0.12em; }
+    #ecgCanvas { width: 100%; height: 100%; }
+
+    .hero-cta {
+      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp 0.7s 0.4s ease both;
+    }
+
+    .btn-primary {
+      background: var(--green); color: var(--navy);
+      border: none; padding: 0.85rem 2.2rem; border-radius: 8px;
+      font-size: 0.92rem; font-weight: 600; cursor: pointer;
+      font-family: var(--font-ui); letter-spacing: 0.04em;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(46,204,113,0.35); }
+
+    .btn-ghost {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--border); padding: 0.85rem 2.2rem;
+      border-radius: 8px; font-size: 0.92rem; font-weight: 500;
+      cursor: pointer; font-family: var(--font-ui);
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-ghost:hover { border-color: var(--green); color: var(--white); }
+
+    /* Stats */
+    .stats-bar {
+      display: flex; max-width: 880px; width: 100%; margin-top: 5rem;
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      flex-wrap: wrap; animation: fadeUp 0.7s 0.5s ease both;
+    }
+    .stat-item {
+      flex: 1; min-width: 130px; padding: 1.4rem 1.8rem;
+      border-right: 1px solid var(--border);
+      background: rgba(15,32,64,0.4);
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-val { font-family: var(--font-mono); font-size: 1.7rem; font-weight: 500; color: var(--green); }
+    .stat-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.3rem; }
+
+    /* Features */
+    .features-section { max-width: 960px; margin: 0 auto; padding: 6rem 2rem; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.68rem; color: var(--green); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.8rem; }
+    .section-h { font-family: var(--font-serif); font-size: 2.2rem; font-weight: 700; margin-bottom: 3rem; max-width: 480px; }
+
+    .feats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .feat { padding: 2rem; background: rgba(10,22,40,0.6); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); transition: background 0.25s; }
+    .feat:hover { background: rgba(15,32,64,0.95); }
+    .feat-num { font-family: var(--font-mono); font-size: 0.62rem; color: var(--dim); letter-spacing: 0.1em; margin-bottom: 1rem; }
+    .feat-icon { font-size: 1.5rem; margin-bottom: 0.9rem; }
+    .feat h3 { font-family: var(--font-serif); font-size: 1.05rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .feat p { font-size: 0.83rem; color: var(--muted); line-height: 1.65; }
+
+    /* PREDICT PAGE */
+    .predict-wrap { max-width: 820px; margin: 0 auto; padding: 4rem 2rem 6rem; }
+    .page-eyebrow { font-family: var(--font-mono); font-size: 0.68rem; color: var(--green); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .page-title { font-family: var(--font-serif); font-size: 2rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .page-sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 2.5rem; }
+
+    /* Steps */
+    .steps-bar { display: flex; align-items: center; margin-bottom: 2rem; }
+    .step-item { display: flex; align-items: center; gap: 0.55rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; color: var(--dim); transition: color 0.3s; }
+    .step-item.active { color: var(--green); }
+    .step-item.done { color: var(--muted); }
+    .step-num { width: 26px; height: 26px; border-radius: 50%; border: 1px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 0.67rem; flex-shrink: 0; transition: background 0.3s; }
+    .step-item.active .step-num { background: var(--green); color: var(--navy); border-color: var(--green); }
+    .step-item.done .step-num { background: var(--green-dim); border-color: var(--green-dim); color: #fff; }
+    .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 0.6rem; }
+
+    /* Panels */
+    .form-panel { display: none; background: rgba(15,32,64,0.5); border: 1px solid var(--border); border-radius: 14px; padding: 2.5rem; animation: fadeUp 0.35s ease both; }
+    .form-panel.active { display: block; }
+
+    .panel-title { font-family: var(--font-mono); font-size: 0.68rem; color: var(--green); letter-spacing: 0.2em; text-transform: uppercase; padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); gap: 1.4rem; }
+    .form-full { grid-column: 1 / -1; }
+
+    .fg { display: flex; flex-direction: column; gap: 0.4rem; }
+    .fg-lrow { display: flex; align-items: center; gap: 0.4rem; }
+    .fg label { font-size: 0.76rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .fg input, .fg select {
+      background: rgba(10,22,40,0.7); border: 1px solid var(--border);
+      color: var(--white); padding: 0.72rem 1rem; border-radius: 8px;
+      font-size: 0.88rem; font-family: var(--font-mono); outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .fg input:focus, .fg select:focus { border-color: var(--green); background: rgba(46,204,113,0.04); }
+    .fg input::placeholder { color: var(--dim); }
+    .fg select option { background: #0f2040; }
+
+    .info-btn {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 1px solid var(--dim); background: transparent; color: var(--dim);
+      font-size: 9px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: border-color 0.2s, color 0.2s; font-family: var(--font-mono);
+    }
+    .info-btn:hover { border-color: var(--green); color: var(--green); }
+
+    .panel-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+
+    .btn-next {
+      background: var(--green); color: var(--navy); border: none;
+      padding: 0.75rem 2rem; border-radius: 8px; font-size: 0.88rem;
+      font-weight: 600; cursor: pointer; font-family: var(--font-ui);
+      letter-spacing: 0.04em; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-next:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(46,204,113,0.3); }
+
+    .btn-back {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      padding: 0.75rem 1.5rem; border-radius: 8px; font-size: 0.88rem;
+      cursor: pointer; font-family: var(--font-ui); transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-back:hover { border-color: var(--muted); color: var(--white); }
+
+    .btn-submit {
+      background: var(--green); color: var(--navy); border: none;
+      padding: 0.85rem 2.5rem; border-radius: 8px; font-size: 0.92rem;
+      font-weight: 700; cursor: pointer; font-family: var(--font-ui);
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .btn-submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(46,204,113,0.35); }
+    .btn-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .error-bar {
+      background: rgba(231,76,60,0.1); border: 1px solid rgba(231,76,60,0.3);
+      color: #f1948a; border-radius: 8px; padding: 0.85rem 1rem;
+      font-size: 0.82rem; margin-top: 1rem; font-family: var(--font-mono); display: none;
+    }
+
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(10,22,40,0.35); border-top-color: var(--navy); border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle; margin-right: 0.5rem; }
+
+    /* RESULTS */
+    .results-wrap { max-width: 900px; margin: 0 auto; padding: 4rem 2rem 6rem; }
+
+    .diag-header {
+      display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;
+      background: rgba(15,32,64,0.6); border: 1px solid var(--border);
+      border-radius: 14px; padding: 2rem 2.5rem; margin-bottom: 1.5rem;
+      animation: fadeUp 0.5s ease both;
+    }
+    .diag-header.disease { border-color: rgba(231,76,60,0.3); background: rgba(231,76,60,0.05); }
+    .diag-header.healthy { border-color: rgba(46,204,113,0.3); background: rgba(46,204,113,0.04); }
+
+    .diag-left { flex: 1; }
+    .diag-eyebrow { font-family: var(--font-mono); font-size: 0.63rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.4rem; }
+    .diag-title { font-family: var(--font-serif); font-size: 1.9rem; font-weight: 700; }
+    .diag-title.disease { color: var(--red); }
+    .diag-title.healthy { color: var(--green); }
+    .diag-patient { font-size: 0.85rem; color: var(--muted); margin-top: 0.35rem; }
+    .diag-patient strong { color: var(--white); }
+
+    .conf-block { text-align: right; }
+    .conf-num { font-family: var(--font-mono); font-size: 3rem; font-weight: 500; color: var(--green); line-height: 1; }
+    .conf-lbl { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-top: 0.2rem; }
+
+    .res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 1.2rem; margin-bottom: 1.2rem; }
+
+    .res-card { background: rgba(15,32,64,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.6rem; animation: fadeUp 0.5s 0.1s ease both; }
+    .res-card-lbl { font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 1.2rem; }
+
+    .sev-display { display: flex; align-items: center; gap: 1rem; }
+    .sev-ring { width: 52px; height: 52px; border-radius: 50%; border: 3px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+    .sev-ring.Severe   { color: var(--red);   background: rgba(231,76,60,0.1); }
+    .sev-ring.Moderate { color: var(--amber);  background: rgba(243,156,18,0.1); }
+    .sev-ring.Mild     { color: var(--green);  background: rgba(46,204,113,0.1); }
+    .sev-ring.Healthy  { color: var(--green);  background: rgba(46,204,113,0.1); }
+
+    .sev-text h3 { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 600; }
+    .sev-text h3.Severe   { color: var(--red); }
+    .sev-text h3.Moderate { color: var(--amber); }
+    .sev-text h3.Mild, .sev-text h3.Healthy { color: var(--green); }
+    .sev-text p { font-size: 0.78rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.5; }
+
+    .bar-track { background: rgba(255,255,255,0.06); border-radius: 4px; height: 6px; overflow: hidden; margin: 0.8rem 0; }
+    .bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--green-dim), var(--green)); transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+    .bar-labels { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.62rem; color: var(--dim); }
+
+    .hosp-list { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.8rem; }
+    .hosp-row { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 10px; background: rgba(10,22,40,0.5); transition: border-color 0.2s; }
+    .hosp-row:hover { border-color: var(--green); }
+    .hosp-cross { width: 34px; height: 34px; border-radius: 8px; background: rgba(46,204,113,0.1); border: 1px solid var(--border-lit); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-weight: 700; color: var(--green); flex-shrink: 0; }
+    .hosp-info { flex: 1; }
+    .hosp-info h4 { font-size: 0.87rem; font-weight: 600; }
+    .hosp-info p { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+    .hosp-map { font-size: 0.7rem; color: var(--green); text-decoration: none; font-family: var(--font-mono); display: inline-block; margin-top: 0.25rem; }
+    .hosp-map:hover { text-decoration: underline; }
+    .hosp-dist { font-family: var(--font-mono); font-size: 0.8rem; color: var(--green); font-weight: 500; white-space: nowrap; padding-top: 0.1rem; }
+    .emerg-tag { font-family: var(--font-mono); font-size: 0.58rem; color: var(--green); background: var(--green-glow); border: 1px solid var(--border-lit); padding: 0.1rem 0.4rem; border-radius: 3px; margin-left: 0.4rem; vertical-align: middle; }
+    .no-hosp { font-family: var(--font-mono); font-size: 0.78rem; color: var(--dim); text-align: center; padding: 2rem; }
+
+    .result-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; animation: fadeUp 0.5s 0.2s ease both; }
+    .btn-dl { background: var(--green); color: var(--navy); border: none; padding: 0.85rem 2rem; border-radius: 8px; font-size: 0.9rem; font-weight: 700; cursor: pointer; font-family: var(--font-ui); transition: opacity 0.2s, transform 0.2s; }
+    .btn-dl:hover:not(:disabled) { opacity: 0.88; transform: translateY(-1px); }
+    .btn-dl:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-redo { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 0.85rem 2rem; border-radius: 8px; font-size: 0.9rem; cursor: pointer; font-family: var(--font-ui); transition: border-color 0.2s, color 0.2s; }
+    .btn-redo:hover { border-color: var(--muted); color: var(--white); }
+    .req-mono { font-family: var(--font-mono); font-size: 0.62rem; color: var(--dim); text-align: center; margin-top: 1.5rem; }
+
+    /* TOOLTIP */
+    .tip-overlay { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(5,12,24,0.8); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 1rem; }
+    .tip-overlay.open { display: flex; }
+    .tip-modal { background: var(--navy-mid); border: 1px solid var(--border-lit); border-radius: 14px; padding: 2rem; max-width: 400px; width: 100%; animation: fadeUp 0.25s ease both; position: relative; }
+    .tip-close { position: absolute; top: 1rem; right: 1rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; transition: color 0.2s; }
+    .tip-close:hover { color: var(--white); }
+    .tip-tag { font-family: var(--font-mono); font-size: 0.62rem; color: var(--green); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .tip-title { font-family: var(--font-serif); font-size: 1.1rem; font-weight: 600; margin-bottom: 0.9rem; }
+    .tip-body { font-size: 0.84rem; color: var(--muted); line-height: 1.7; white-space: pre-line; }
+    .tip-range { margin-top: 1.2rem; background: var(--green-glow); border: 1px solid var(--border-lit); border-radius: 8px; padding: 0.65rem 0.9rem; font-family: var(--font-mono); font-size: 0.73rem; color: var(--green); }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @keyframes blink { 0%,100%{opacity:1;}50%{opacity:0.3;} }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--navy); }
+    ::-webkit-scrollbar-thumb { background: var(--slate); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="root">
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">
+    <div class="nav-logo-icon">✚</div>
+    <div class="nav-logo-text">Healithics<span>Cardiac Diagnostic System</span></div>
+  </div>
+  <div class="nav-center">
+    <button class="nav-btn active" id="nav-home"    onclick="showPage('home')">Overview</button>
+    <button class="nav-btn"        id="nav-predict" onclick="showPage('predict')">Diagnosis</button>
+    <button class="nav-btn"        id="nav-results" onclick="showPage('results')">Results</button>
+  </div>
+  <div class="nav-status"><div class="nav-dot"></div>AI Engine Online</div>
+</nav>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <canvas id="ecgBg" class="ecg-bg-strip"></canvas>
+
+    <div class="hero-tag">Cardiac Risk Assessment · AI-Powered</div>
+
+    <h1 class="hero-title">
+      Precision Diagnostics<br/>for <em>Cardiac Health</em>
+    </h1>
+
+    <p class="hero-sub">
+      Clinical-grade AI trained on 140,000+ patient records.
+      Get your cardiac risk score, severity classification, and nearest
+      cardiology centre — in seconds.
+    </p>
+
+    <div class="ecg-box">
+      <div class="ecg-box-label">LEAD II · REAL-TIME SIMULATION</div>
+      <canvas id="ecgCanvas"></canvas>
+      <div class="ecg-bpm" id="bpmDisplay">72<small>BPM</small></div>
+    </div>
+
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="showPage('predict')">Begin Cardiac Analysis →</button>
+      <button class="btn-ghost" onclick="document.querySelector('.features-section').scrollIntoView({behavior:'smooth'})">How It Works</button>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item"><div class="stat-val">140K+</div><div class="stat-lbl">Patient Records</div></div>
+      <div class="stat-item"><div class="stat-val">81.2%</div><div class="stat-lbl">Model Accuracy</div></div>
+      <div class="stat-item"><div class="stat-val">0.896</div><div class="stat-lbl">ROC-AUC Score</div></div>
+      <div class="stat-item"><div class="stat-val">27</div><div class="stat-lbl">Hospitals Mapped</div></div>
+      <div class="stat-item"><div class="stat-val">&lt;1s</div><div class="stat-lbl">Analysis Time</div></div>
+    </div>
+  </div>
+
+  <div class="features-section">
+    <div class="eyebrow">System Capabilities</div>
+    <h2 class="section-h">Everything a clinician needs, at a glance</h2>
+    <div class="feats-grid">
+      <div class="feat"><div class="feat-num">01</div><div class="feat-icon">🫀</div><h3>AI Prediction</h3><p>Calibrated Random Forest with isotonic regression. 10 clinical features, 81% accuracy, 0.896 ROC-AUC.</p></div>
+      <div class="feat"><div class="feat-num">02</div><div class="feat-icon">⚡</div><h3>Severity Engine</h3><p>Multi-factor scoring across BP, ECG, chest pain type, and exercise response. Returns Healthy / Mild / Moderate / Severe.</p></div>
+      <div class="feat"><div class="feat-num">03</div><div class="feat-icon">📍</div><h3>Hospital Finder</h3><p>Haversine geolocation finds nearest cardiology hospitals within 10 km of the patient's address in real time.</p></div>
+      <div class="feat"><div class="feat-num">04</div><div class="feat-icon">📋</div><h3>PDF Reports</h3><p>Download a complete clinical report with diagnosis, confidence, severity, hospital contacts, and patient data.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- PREDICT -->
+<div class="page" id="page-predict">
+  <div class="predict-wrap">
+    <div class="page-eyebrow">Cardiac Diagnostic System</div>
+    <h1 class="page-title">Patient Risk Assessment</h1>
+    <p class="page-sub">Complete all three sections. Tap ⓘ on any field for clinical guidance.</p>
+
+    <div class="steps-bar">
+      <div class="step-item active" id="step-ind-1"><div class="step-num">1</div>Patient</div>
+      <div class="step-line"></div>
+      <div class="step-item" id="step-ind-2"><div class="step-num">2</div>Cardiovascular</div>
+      <div class="step-line"></div>
+      <div class="step-item" id="step-ind-3"><div class="step-num">3</div>Clinical Flags</div>
+    </div>
+
+    <!-- Panel 1 -->
+    <div class="form-panel active" id="panel-1">
+      <div class="panel-title">01 / Patient Information</div>
+      <div class="form-grid">
+        <div class="fg form-full">
+          <label>Patient Full Name</label>
+          <input type="text" id="patient_name" placeholder="e.g. Arjun Sharma" autocomplete="name"/>
+        </div>
+        <div class="fg">
+          <label>Age (years)</label>
+          <input type="number" id="age" placeholder="e.g. 55" min="0" max="120"/>
+        </div>
+        <div class="fg">
+          <label>Sex</label>
+          <select id="sex">
+            <option value="">Select</option>
+            <option value="1">Male</option>
+            <option value="0">Female</option>
+          </select>
+        </div>
+        <div class="fg form-full">
+          <div class="fg-lrow">
+            <label>Address</label>
+            <button class="info-btn" onclick="showTip('addr')">i</button>
+          </div>
+          <input type="text" id="address" placeholder="e.g. Kolkata, West Bengal — for hospital finder"/>
+        </div>
+      </div>
+      <div class="panel-nav">
+        <span></span>
+        <button class="btn-next" onclick="goStep(2)">Continue →</button>
+      </div>
+      <div class="error-bar" id="err1"></div>
+    </div>
+
+    <!-- Panel 2 -->
+    <div class="form-panel" id="panel-2">
+      <div class="panel-title">02 / Cardiovascular Indicators</div>
+      <div class="form-grid">
+        <div class="fg">
+          <div class="fg-lrow"><label>Systolic BP (mmHg)</label><button class="info-btn" onclick="showTip('bp')">i</button></div>
+          <input type="number" id="bp_systolic" placeholder="50 – 300"/>
+        </div>
+        <div class="fg">
+          <div class="fg-lrow"><label>Cholesterol (mg/dL)</label><button class="info-btn" onclick="showTip('chol')">i</button></div>
+          <input type="number" id="cholesterol" placeholder="100 – 600"/>
+        </div>
+        <div class="fg">
+          <div class="fg-lrow"><label>Max Heart Rate (bpm)</label><button class="info-btn" onclick="showTip('hr')">i</button></div>
+          <input type="number" id="max_heart_rate" placeholder="60 – 220"/>
+        </div>
+        <div class="fg">
+          <div class="fg-lrow"><label>ST Depression</label><button class="info-btn" onclick="showTip('st')">i</button></div>
+          <input type="number" id="st_depression" placeholder="0.0 – 10.0" step="0.1"/>
+        </div>
+      </div>
+      <div class="panel-nav">
+        <button class="btn-back" onclick="goStep(1)">← Back</button>
+        <button class="btn-next" onclick="goStep(3)">Continue →</button>
+      </div>
+      <div class="error-bar" id="err2"></div>
+    </div>
+
+    <!-- Panel 3 -->
+    <div class="form-panel" id="panel-3">
+      <div class="panel-title">03 / Clinical Flags</div>
+      <div class="form-grid">
+        <div class="fg">
+          <div class="fg-lrow"><label>Fasting Blood Sugar &gt;120</label><button class="info-btn" onclick="showTip('fbs')">i</button></div>
+          <select id="fasting_blood_sugar">
+            <option value="">Select</option>
+            <option value="1">Yes — above 120 mg/dL</option>
+            <option value="0">No — 120 or below</option>
+          </select>
+        </div>
+        <div class="fg">
+          <div class="fg-lrow"><label>Exercise-Induced Angina</label><button class="info-btn" onclick="showTip('angina')">i</button></div>
+          <select id="exercise_angina">
+            <option value="">Select</option>
+            <option value="1">Yes — chest pain during exertion</option>
+            <option value="0">No — no chest pain during exertion</option>
+          </select>
+        </div>
+        <div class="fg">
+          <div class="fg-lrow"><label>Chest Pain Type</label><button class="info-btn" onclick="showTip('cp')">i</button></div>
+          <select id="chest_pain_type">
+            <option value="">Select</option>
+            <option value="1">1 — Typical Angina</option>
+            <option value="2">2 — Atypical Angina</option>
+            <option value="3">3 — Non-Anginal Pain</option>
+            <option value="4">4 — Asymptomatic</option>
+          </select>
+        </div>
+        <div class="fg">
+          <div class="fg-lrow"><label>Resting ECG Result</label><button class="info-btn" onclick="showTip('ecg')">i</button></div>
+          <select id="resting_ecg">
+            <option value="">Select</option>
+            <option value="0">0 — Normal</option>
+            <option value="1">1 — ST-T Wave Abnormality</option>
+            <option value="2">2 — Left Ventricular Hypertrophy</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel-nav">
+        <button class="btn-back" onclick="goStep(2)">← Back</button>
+        <button class="btn-submit" id="submitBtn" onclick="submitPrediction()">Run Cardiac Analysis →</button>
+      </div>
+      <div class="error-bar" id="formError"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="page" id="page-results">
+  <div class="results-wrap" id="resultsContent">
+    <p style="color:var(--muted);font-family:var(--font-mono);font-size:0.82rem;text-align:center;padding:6rem 0">
+      NO RESULTS YET — RUN A DIAGNOSIS FIRST
+    </p>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tip-overlay" id="tipOverlay" onclick="hideTip(event)">
+  <div class="tip-modal">
+    <button class="tip-close" onclick="hideTip(null,true)">✕</button>
+    <div class="tip-tag" id="tipTag"></div>
+    <h3 class="tip-title" id="tipTitle"></h3>
+    <p class="tip-body" id="tipBody"></p>
+    <div class="tip-range" id="tipRange"></div>
+  </div>
+</div>
+
+</div>
+<script>
+/* ECG ANIMATION */
+(function(){
+  function ecgY(x){
+    x=((x%200)+200)%200;
+    if(x<20)return 0;
+    if(x<30)return -3*Math.sin((x-20)/10*Math.PI);
+    if(x<50)return 0;
+    if(x<55)return -8*((x-50)/5);
+    if(x<60)return -8+46*((x-55)/5);
+    if(x<65)return 38-43*((x-60)/5);
+    if(x<70)return -5+5*((x-65)/5);
+    if(x<80)return 0;
+    if(x<100)return 6*Math.sin((x-80)/20*Math.PI);
+    return 0;
+  }
+
+  // Main ECG box
+  const cv=document.getElementById('ecgCanvas');
+  const cx=cv.getContext('2d');
+  let W,H,off=0;
+  function resize(){const r=cv.parentElement.getBoundingClientRect();W=cv.width=r.width-32;H=cv.height=r.height;}
+  function draw(){
+    cx.clearRect(0,0,W,H);
+    const mid=H/2,sc=H/60;
+    cx.strokeStyle='rgba(46,204,113,0.08)';cx.lineWidth=1;
+    for(let y=0;y<H;y+=14){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();}
+    for(let x=0;x<W;x+=14){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke();}
+    cx.beginPath();cx.strokeStyle='#2ecc71';cx.lineWidth=2;
+    cx.shadowColor='#2ecc71';cx.shadowBlur=7;
+    for(let px=0;px<W;px++){const y=mid-ecgY(px+off)*sc;px===0?cx.moveTo(px,y):cx.lineTo(px,y);}
+    cx.stroke();cx.shadowBlur=0;
+    const dy=mid-ecgY(off+W)*sc;
+    cx.beginPath();cx.arc(W-1,dy,4,0,Math.PI*2);
+    cx.fillStyle='#2ecc71';cx.shadowColor='#2ecc71';cx.shadowBlur=14;
+    cx.fill();cx.shadowBlur=0;
+    off+=2.2;requestAnimationFrame(draw);
+  }
+  resize();window.addEventListener('resize',resize);draw();
+
+  // BPM counter
+  setInterval(()=>{
+    const bpm=68+Math.floor(Math.random()*10);
+    const el=document.getElementById('bpmDisplay');
+    if(el)el.childNodes[0].textContent=bpm;
+  },2200);
+
+  // Background ECG strip
+  const bg=document.getElementById('ecgBg');
+  const bc=bg.getContext('2d');
+  let bW,bH,bOff=0;
+  function resizeBg(){bW=bg.width=bg.parentElement.offsetWidth;bH=bg.height=bg.parentElement.offsetHeight;}
+  function drawBg(){
+    bc.clearRect(0,0,bW,bH);
+    const mid=bH/2,sc=bH/90;
+    bc.beginPath();bc.strokeStyle='#2ecc71';bc.lineWidth=1.5;
+    for(let px=0;px<bW;px++){const y=mid-ecgY(px+bOff)*sc;px===0?bc.moveTo(px,y):bc.lineTo(px,y);}
+    bc.stroke();bOff+=1.4;requestAnimationFrame(drawBg);
+  }
+  resizeBg();window.addEventListener('resize',resizeBg);drawBg();
+})();
+
+/* NAV */
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* STEPS */
+let curStep=1;
+function goStep(n){
+  if(n>curStep&&!validateStep(curStep))return;
+  document.querySelectorAll('.form-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+n).classList.add('active');
+  [1,2,3].forEach(i=>{
+    const el=document.getElementById('step-ind-'+i);
+    el.classList.remove('active','done');
+    if(i===n)el.classList.add('active');
+    else if(i<n)el.classList.add('done');
+  });
+  curStep=n;
+  ['err1','err2','formError'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
+}
+
+function validateStep(s){
+  if(s===1){
+    const age=document.getElementById('age').value;
+    const sex=document.getElementById('sex').value;
+    if(!age||!sex){showErr('err1','MISSING: Age and Sex are required to continue.');return false;}
+  }
+  if(s===2){
+    const ids=['bp_systolic','cholesterol','max_heart_rate','st_depression'];
+    const missing=ids.filter(id=>!document.getElementById(id).value);
+    if(missing.length){showErr('err2','MISSING: '+missing.map(x=>x.replace(/_/g,' ')).join(', '));return false;}
+  }
+  return true;
+}
+
+function showErr(id,msg){const el=document.getElementById(id);if(el){el.textContent=msg;el.style.display='block';}}
+
+/* TOOLTIPS */
+const TIPS={
+  addr:{tag:'Hospital Finder',title:'Your Address',body:'Enter your city or area. Used only to find nearby cardiology hospitals within 10 km. Your location data is never stored.',range:'e.g. "Kolkata, West Bengal" or "Salt Lake, Kolkata"'},
+  bp:{tag:'Cardiovascular',title:'Systolic Blood Pressure',body:'The top number in your blood pressure reading (e.g. "120/80"). Measures pressure in arteries when your heart beats.\n\n• < 120 mmHg — Normal\n• 120–129 — Elevated\n• 130–139 — Stage 1 High\n• ≥ 140 — Stage 2 High\n• ≥ 160 — Severe',range:'Normal: 90–120 mmHg · Input range: 50–300'},
+  chol:{tag:'Cardiovascular',title:'Cholesterol Level',body:'Amount of cholesterol in your blood from a blood test.\n\n• < 200 mg/dL — Desirable\n• 200–239 — Borderline High\n• ≥ 240 — High\n\nHigh cholesterol increases plaque in arteries.',range:'Desirable: < 200 mg/dL · Input range: 0–600'},
+  hr:{tag:'Cardiovascular',title:'Maximum Heart Rate',body:'Highest heart rate achieved during a stress/exercise test.\n\nEstimated maximum: 220 − your age\n\nFor a 55-year-old: ~165 bpm expected. A significantly lower value may signal cardiac limitation.',range:'Typical: 60–202 bpm · Input range: 60–220'},
+  st:{tag:'ECG Finding',title:'ST Depression',body:'From an ECG during exercise. Measures how much the ST segment dips below baseline.\n\n• 0 mm — Normal\n• > 1.0 mm — Possible ischemia\n• > 2.0 mm — Concerning\n\nIf no ECG available, ask your cardiologist.',range:'Normal: 0 mm · Concerning: > 1 mm · Input: 0–10'},
+  fbs:{tag:'Clinical Flag',title:'Fasting Blood Sugar > 120 mg/dL',body:'Blood glucose after 8+ hours of fasting.\n\nSelect YES if your fasting glucose is above 120 mg/dL.\n\n• < 100 mg/dL — Normal\n• 100–125 — Pre-diabetes\n• ≥ 126 — Diabetes\n\nDiabetes significantly raises cardiac risk.',range:'Yes = fasting glucose > 120 · No = 120 or below'},
+  angina:{tag:'Clinical Flag',title:'Exercise-Induced Angina',body:'Chest pain caused by reduced blood supply to the heart during exercise.\n\nSelect YES if you experience:\n• Chest tightness or pressure during exertion\n• Pain climbing stairs or walking quickly\n• Discomfort that eases when you stop\n\nThis is a significant cardiac warning sign.',range:'Yes = chest pain during exercise · No = no such pain'},
+  cp:{tag:'Clinical Flag',title:'Chest Pain Type',body:'① Typical Angina — Pressure/tightness on exertion, relieved by rest. Classic cardiac.\n\n② Atypical Angina — Chest pain that doesn\'t fully match the classic pattern.\n\n③ Non-Anginal Pain — Unlikely cardiac (e.g. muscular, acid reflux).\n\n④ Asymptomatic — No chest pain at all.',range:'1 = most classic cardiac symptoms · 4 = no chest pain'},
+  ecg:{tag:'ECG Finding',title:'Resting ECG Result',body:'ECG taken while at rest:\n\n0 — Normal: No electrical abnormalities.\n\n1 — ST-T Wave Abnormality: Irregularity in T wave or ST segment. May indicate coronary artery disease.\n\n2 — Left Ventricular Hypertrophy (LVH): Main pumping chamber enlarged, usually from high blood pressure.',range:'0 = Normal · 1 = Minor abnormality · 2 = LVH'}
+};
+
+function showTip(key){
+  const t=TIPS[key];if(!t)return;
+  document.getElementById('tipTag').textContent=t.tag;
+  document.getElementById('tipTitle').textContent=t.title;
+  document.getElementById('tipBody').textContent=t.body;
+  document.getElementById('tipRange').textContent='📊 '+t.range;
+  document.getElementById('tipOverlay').classList.add('open');
+}
+function hideTip(e,force){if(force||(e&&e.target===document.getElementById('tipOverlay')))document.getElementById('tipOverlay').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip(null,true);});
+
+/* API */
+const API='http://127.0.0.1:5000/api/v1';
+let lastResult=null,lastPatient=null;
+
+async function submitPrediction(){
+  if(!validateStep(3))return;
+  const errBox=document.getElementById('formError');
+  const btn=document.getElementById('submitBtn');
+  errBox.style.display='none';
+
+  const fields=['age','sex','bp_systolic','cholesterol','fasting_blood_sugar','max_heart_rate','exercise_angina','chest_pain_type','st_depression','resting_ecg'];
+  const payload={};const missing=[];
+
+  fields.forEach(f=>{
+    const v=document.getElementById(f).value.trim();
+    if(!v){missing.push(f.replace(/_/g,' '));return;}
+    payload[f]=parseFloat(v);
+  });
+
+  if(missing.length){showErr('formError','MISSING: '+missing.join(', '));return;}
+
+  const addr=document.getElementById('address').value.trim();
+  if(addr)payload.address=addr;
+  const name=document.getElementById('patient_name').value.trim();
+
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Analysing...';
+
+  try{
+    const res=await fetch(`${API}/predict`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await res.json();
+    if(!res.ok){showErr('formError',data.details?data.details.join('\n'):data.error);return;}
+    lastResult=data;lastPatient={...payload,patient_name:name||'Anonymous'};
+    renderResults(data,name||'Anonymous');showPage('results');
+  }catch(e){
+    showErr('formError','CONNECTION ERROR — Ensure app.py is running on port 5000.');
+  }finally{
+    btn.disabled=false;btn.innerHTML='Run Cardiac Analysis →';
+  }
+}
+
+/* RESULTS */
+function renderResults(data,name){
+  const isD=data.prediction==='Heart Disease Detected';
+  const sev=data.severity;
+  const sevDesc={Severe:'Immediate medical attention is strongly recommended. Visit a cardiologist or emergency department without delay.',Moderate:'Significant cardiac risk factors present. Schedule an urgent appointment with a cardiologist.',Mild:'Some risk factors detected. Monitor your health and consult your physician regularly.',Healthy:'No significant cardiac risk detected. Maintain a healthy lifestyle and routine checkups.'};
+  const sevIcon={Severe:'⚠',Moderate:'△',Mild:'◎',Healthy:'✓'};
+
+  const hospHTML=(data.nearby_hospitals||[]).length===0
+    ?'<div class="no-hosp">No hospitals found — provide an address for nearby recommendations.</div>'
+    :(data.nearby_hospitals||[]).map(h=>`
+      <div class="hosp-row">
+        <div class="hosp-cross">✚</div>
+        <div class="hosp-info">
+          <h4>${h.name}${h.emergency==='Yes'?'<span class="emerg-tag">24/7</span>':''}</h4>
+          <p>${h.address} · 📞 ${h.phone}</p>
+          <a class="hosp-map" href="${h.map_link}" target="_blank">↗ View on Maps</a>
+        </div>
+        <div class="hosp-dist">${h.distance_km} km</div>
+      </div>`).join('');
+
+  document.getElementById('resultsContent').innerHTML=`
+    <div class="page-eyebrow">Cardiac Diagnostic System</div>
+    <h1 class="page-title">Diagnostic Report</h1>
+    <p class="page-sub" style="margin-bottom:2rem">Analysis complete · ${new Date().toLocaleString()}</p>
+
+    <div class="diag-header ${isD?'disease':'healthy'}">
+      <div class="diag-left">
+        <div class="diag-eyebrow">PRIMARY DIAGNOSIS</div>
+        <div class="diag-title ${isD?'disease':'healthy'}">${data.prediction}</div>
+        <div class="diag-patient">Patient: <strong>${name}</strong> &nbsp;·&nbsp; Ref: <span style="font-family:var(--font-mono);font-size:0.78rem">${data.request_id}</span></div>
+      </div>
+      <div class="conf-block">
+        <div class="conf-num">${data.confidence_pct}%</div>
+        <div class="conf-lbl">Confidence</div>
+      </div>
+    </div>
+
+    <div class="res-grid">
+      <div class="res-card">
+        <div class="res-card-lbl">Severity Classification</div>
+        <div class="sev-display">
+          <div class="sev-ring ${sev}">${sevIcon[sev]||'?'}</div>
+          <div class="sev-text">
+            <h3 class="${sev}">${sev}</h3>
+            <p>${sevDesc[sev]||''}</p>
+          </div>
+        </div>
+      </div>
+      <div class="res-card">
+        <div class="res-card-lbl">Model Confidence</div>
+        <div class="bar-track"><div class="bar-fill" id="confBarFill" style="width:0%"></div></div>
+        <div class="bar-labels"><span>0%</span><span style="color:var(--green);font-weight:500">${data.confidence_pct}%</span><span>100%</span></div>
+        <p style="font-size:0.76rem;color:var(--muted);margin-top:1rem;line-height:1.55">Calibrated Random Forest · 10 clinical features · Isotonic regression</p>
+      </div>
+    </div>
+
+    <div class="res-card" style="margin-bottom:1.2rem">
+      <div class="res-card-lbl">Nearby Cardiology Hospitals</div>
+      <div class="hosp-list">${hospHTML}</div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn-dl" id="reportBtn" onclick="downloadReport()">↓ Download PDF Report</button>
+      <button class="btn-redo" onclick="showPage('predict')">← New Assessment</button>
+    </div>
+    <p class="req-mono">REF ${data.request_id} · HEALITHICS CARDIAC AI · ${new Date().toISOString().split('T')[0]}</p>
+  `;
+
+  setTimeout(()=>{const b=document.getElementById('confBarFill');if(b)b.style.width=data.confidence_pct+'%';},120);
+}
+
+/* DOWNLOAD */
+async function downloadReport(){
+  if(!lastResult)return;
+  const btn=document.getElementById('reportBtn');
+  btn.disabled=true;btn.textContent='Generating...';
+  try{
+    const res=await fetch(`${API}/report`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...lastResult,patient_data:lastPatient})});
+    if(!res.ok){alert('Report generation failed.');return;}
+    const blob=await res.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;
+    const safe=(lastPatient.patient_name||'report').replace(/\s+/g,'_').toLowerCase();
+    a.download=`healithics_${safe}_${lastResult.request_id}.pdf`;
+    a.click();URL.revokeObjectURL(url);
+  }catch(e){alert('Cannot connect to server.');}
+  finally{btn.disabled=false;btn.innerHTML='↓ Download PDF Report';}
+}
+</script>
+</body>
+</html>
